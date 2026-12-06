@@ -68,15 +68,7 @@ Mend Renovate CLI banner
 
 Renovate works on these platforms:
 
-- [Azure DevOps](./modules/platform/azure/index.md)
-- [AWS CodeCommit](./modules/platform/codecommit/index.md)
-- [Bitbucket Cloud](./modules/platform/bitbucket/index.md)
-- [Bitbucket Server](./modules/platform/bitbucket-server/index.md)
-- [Forgejo](./modules/platform/forgejo/index.md)
-- [Gerrit (experimental)](./modules/platform/gerrit/index.md)
-- [Gitea](./modules/platform/gitea/index.md)
-- [GitHub (.com and Enterprise Server)](./modules/platform/github/index.md)
-- [GitLab (.com and CE/EE)](./modules/platform/gitlab/index.md)
+<!-- Autogenerate in https://github.com/renovatebot/renovate -->
 
 ## Who Uses Renovate?
 
