@@ -103,6 +103,52 @@ If you do not want the Merge Confidence badges: add the `mergeConfidence:all-bad
 
 Additionally, the preset `config:recommended` is added to `onboardingConfig`.
 
+## Approve bots
+
+!!! note
+  The approve bots are only available for GitHub.
+
+If your branch protection rules require approving reviews, then Renovate cannot automerge its own pull requests until someone approves them.
+The Mend Renovate app has two helper apps that can approve Renovate pull requests for you:
+
+- [renovate-approve](https://github.com/apps/renovate-approve)
+- [renovate-approve-2](https://github.com/apps/renovate-approve-2)
+
+### What the approve bots do
+
+The approve bots add an approving review to Renovate pull requests that have automerge enabled.
+They do not approve pull requests that do not have automerge enabled.
+
+This means you decide which pull requests get approved with your Renovate [`automerge`](../configuration-options.md#automerge) configuration.
+Read the [Automerge configuration and troubleshooting](../key-concepts/automerge.md) docs to learn more.
+
+### Which approve bots to install
+
+| Required approving reviews | Install                                     |
+| -------------------------- | ------------------------------------------- |
+| 1                          | `renovate-approve`                          |
+| 2                          | `renovate-approve` and `renovate-approve-2` |
+
+### Limitations
+
+The approve bots cannot be code owners.
+If your branch protection rules require a review from a code owner, the approve bots cannot satisfy that requirement.
+
+If you use another platform, use the [`autoApprove`](../configuration-options.md#autoapprove) config option instead, where your platform supports it.
+
+### Ignore the approve bots when Renovate adds reviewers
+
+Renovate does not add reviewers to automerge pull requests, unless tests fail and the pull request has no reviewers yet.
+An approve bot counts as a reviewer, so Renovate would not add your reviewers when tests fail.
+To fix this, add the approve bots to [`ignoreReviewers`](../configuration-options.md#ignorereviewers):
+
+```json
+{
+  "reviewers": ["octocat"],
+  "ignoreReviewers": ["renovate-approve", "renovate-approve-2"]
+}
+```
+
 ## Allowed Post-upgrade commands
 
 A limited set of approved `postUpgradeTasks` commands are allowed in the app.
