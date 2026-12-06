@@ -279,6 +279,7 @@ If you are on `github.com` or GitHub Enterprise Server (`>=3.4`) you can let Ren
 
 Alternatively, if you use the Mend Renovate app, you can also install the helper apps [renovate-approve](https://github.com/apps/renovate-approve) and [renovate-approve-2](https://github.com/apps/renovate-approve-2) and they will mark all automerging Pull Requests by Renovate as approved.
 These approval helper apps are only available for GitHub.
+Read the [Mend-hosted approve bots](../mend-hosted/hosted-apps-config.md#approve-bots) docs to learn more.
 
 On Azure/Gerrit/Gitlab, you can activate the [`autoApprove` option](../configuration-options.md#autoapprove).
 
