@@ -5,6 +5,7 @@ import { isScalar, isSeq, parseDocument } from 'yaml';
 import { logger } from '../../../logger/index.ts';
 import { getToolSettingsOptions } from '../../../util/exec/index.ts';
 import {
+  findLocalSiblingOrParent,
   localPathExists,
   readLocalFile,
   writeLocalFile,
@@ -150,6 +151,33 @@ async function handlePackageManagerUpdates(
 }
 
 /**
+ * Find the pnpm-workspace.yaml next to the pnpm lock file or, when there is no
+ * lock file, next to the package file or in one of its parent directories
+ */
+async function getPnpmWorkspaceFilePath(
+  packageFileName: string,
+  managerData: NpmManagerData | undefined,
+): Promise<string | null> {
+  const pnpmLockFile = managerData?.pnpmLockFile;
+  if (isString(pnpmLockFile)) {
+    const pnpmWorkspaceFilePath = upath.join(
+      upath.dirname(pnpmLockFile),
+      'pnpm-workspace.yaml',
+    );
+    return (await localPathExists(pnpmWorkspaceFilePath))
+      ? pnpmWorkspaceFilePath
+      : null;
+  }
+  if (managerData?.npmLock ?? managerData?.yarnLock) {
+    logger.debug(
+      'No pnpm lock file found, not attempting to update pnpm-workspace.yaml',
+    );
+    return null;
+  }
+  return await findLocalSiblingOrParent(packageFileName, 'pnpm-workspace.yaml');
+}
+
+/**
  * Update the minimumReleaseAgeExclude setting in pnpm-workspace.yaml if needed
  */
 async function updatePnpmWorkspace(
@@ -172,17 +200,11 @@ async function updatePnpmWorkspace(
     return null;
   }
 
-  const pnpmLockFile = upgrades[0].managerData?.pnpmLockFile;
-  if (!isString(pnpmLockFile)) {
-    logger.debug(
-      'No pnpm shrinkwrap found, not attempting to update pnpm-workspace.yaml',
-    );
-    return null;
-  }
-  const lockFileDir = upath.dirname(pnpmLockFile);
-  const pnpmWorkspaceFilePath = upath.join(lockFileDir, 'pnpm-workspace.yaml');
-
-  if (!(await localPathExists(pnpmWorkspaceFilePath))) {
+  const pnpmWorkspaceFilePath = await getPnpmWorkspaceFilePath(
+    updateArtifactsConfig.packageFileName,
+    upgrades[0].managerData,
+  );
+  if (!pnpmWorkspaceFilePath) {
     return null;
   }
 

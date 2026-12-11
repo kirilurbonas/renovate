@@ -537,9 +537,10 @@ describe('modules/manager/npm/artifacts', () => {
         expect(res).toBeNull();
       });
 
-      it('returns null if the pnpmLockFile file is not found', async () => {
-        fs.getSiblingFileName.mockReturnValueOnce('pnpm-workspace.yaml');
-        fs.localPathExists.mockResolvedValueOnce(true);
+      it('updates the pnpm-workspace.yaml next to the package file if there is no pnpm lock file', async () => {
+        fs.findLocalSiblingOrParent.mockResolvedValueOnce(
+          'pnpm-workspace.yaml',
+        );
         fs.readLocalFile.mockResolvedValueOnce(
           codeBlock`minimumReleaseAge: 10080`,
         );
@@ -565,8 +566,103 @@ describe('modules/manager/npm/artifacts', () => {
           config,
         });
 
+        expect(fs.findLocalSiblingOrParent).toHaveBeenCalledWith(
+          'package.json',
+          'pnpm-workspace.yaml',
+        );
+        expect(res).toStrictEqual([
+          {
+            file: {
+              type: 'addition',
+              path: 'pnpm-workspace.yaml',
+              contents:
+                'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n  # Renovate security update: pnpm@8.15.6\n  - pnpm@8.15.6\n',
+            },
+          },
+        ]);
+      });
+
+      it('updates a pnpm-workspace.yaml in a parent directory if there is no pnpm lock file', async () => {
+        fs.findLocalSiblingOrParent.mockResolvedValueOnce(
+          'pnpm-workspace.yaml',
+        );
+        fs.readLocalFile.mockResolvedValueOnce(
+          codeBlock`minimumReleaseAge: 10080`,
+        );
+        const res = await updateArtifacts({
+          packageFileName: 'packages/a/package.json',
+          updatedDeps: [
+            {
+              ...validDepUpdate,
+              currentValue: '8.15.5',
+              managerData: {},
+              isVulnerabilityAlert: true,
+            },
+          ],
+          newPackageFileContent: 'some new content',
+          config,
+        });
+
+        expect(fs.findLocalSiblingOrParent).toHaveBeenCalledWith(
+          'packages/a/package.json',
+          'pnpm-workspace.yaml',
+        );
+        expect(res).toStrictEqual([
+          {
+            file: {
+              type: 'addition',
+              path: 'pnpm-workspace.yaml',
+              contents:
+                'minimumReleaseAge: 10080\nminimumReleaseAgeExclude:\n  # Renovate security update: pnpm@8.15.6\n  - pnpm@8.15.6\n',
+            },
+          },
+        ]);
+      });
+
+      it('returns null if there is no pnpm lock file and no pnpm-workspace.yaml', async () => {
+        fs.findLocalSiblingOrParent.mockResolvedValueOnce(null);
+        const res = await updateArtifacts({
+          packageFileName: 'package.json',
+          updatedDeps: [
+            {
+              ...validDepUpdate,
+              currentValue: '8.15.5',
+              managerData: {},
+              isVulnerabilityAlert: true,
+            },
+          ],
+          newPackageFileContent: 'some new content',
+          config,
+        });
+
         expect(res).toBeNull();
       });
+
+      it.each`
+        lockFile
+        ${{ npmLock: 'package-lock.json' }}
+        ${{ yarnLock: 'yarn.lock' }}
+      `(
+        'does not look for pnpm-workspace.yaml if another lock file is used: $lockFile',
+        async ({ lockFile }) => {
+          const res = await updateArtifacts({
+            packageFileName: 'package.json',
+            updatedDeps: [
+              {
+                ...validDepUpdate,
+                currentValue: '8.15.5',
+                managerData: lockFile,
+                isVulnerabilityAlert: true,
+              },
+            ],
+            newPackageFileContent: 'some new content',
+            config,
+          });
+
+          expect(res).toBeNull();
+          expect(fs.findLocalSiblingOrParent).not.toHaveBeenCalled();
+        },
+      );
 
       it('returns null if no minimumReleaseAge setting found', async () => {
         fs.getSiblingFileName.mockReturnValueOnce('pnpm-workspace.yaml');
